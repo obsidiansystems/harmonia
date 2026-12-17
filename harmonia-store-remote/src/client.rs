@@ -17,6 +17,7 @@ use std::io::Cursor;
 use futures_core::Stream;
 use futures_util::future::Either;
 use tokio::io::{AsyncBufRead, AsyncRead, AsyncWrite, AsyncWriteExt as _, copy_buf};
+#[cfg(unix)]
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::sync::oneshot;
 use tracing::{debug, info, trace};
@@ -148,6 +149,7 @@ impl DaemonClientBuilder {
         }
     }
 
+    #[cfg(unix)]
     pub async fn build_unix<P>(
         self,
         path: P,
@@ -160,6 +162,7 @@ impl DaemonClientBuilder {
         Ok(self.build(reader, writer))
     }
 
+    #[cfg(unix)]
     pub async fn build_daemon(
         self,
     ) -> DaemonResult<DaemonHandshakeClient<OwnedReadHalf, OwnedWriteHalf>> {
@@ -178,6 +181,7 @@ impl DaemonClientBuilder {
         self.build(reader, writer).handshake()
     }
 
+    #[cfg(unix)]
     pub fn connect_unix<P>(
         self,
         path: P,
@@ -188,6 +192,7 @@ impl DaemonClientBuilder {
         async move { Ok(self.build_unix(path).await?.handshake()) }.future_result()
     }
 
+    #[cfg(unix)]
     pub fn connect_daemon(
         self,
     ) -> impl ResultLog<Output = DaemonResult<DaemonClient<OwnedReadHalf, OwnedWriteHalf>>> {

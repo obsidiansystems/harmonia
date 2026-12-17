@@ -1,10 +1,16 @@
+#[cfg(unix)]
 use std::fs::{Permissions, create_dir_all, set_permissions, write};
-use std::io::{self, Cursor};
+#[cfg(unix)]
+use std::io;
+use std::io::Cursor;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt as _;
+#[cfg(unix)]
 use std::path::Path;
 
 use bytes::Bytes;
 
+#[cfg(unix)]
 use super::CASE_HACK_SUFFIX;
 
 use super::NarEvent;
@@ -201,6 +207,8 @@ pub fn case_hack_sorting() -> TestNarEvents {
     ]
 }
 
+/// Writes `dir_example` to disk: it has an executable file and symlinks, so Unix only
+#[cfg(unix)]
 pub fn create_dir_example<P>(path: P, case_hack: bool) -> io::Result<()>
 where
     P: AsRef<Path>,

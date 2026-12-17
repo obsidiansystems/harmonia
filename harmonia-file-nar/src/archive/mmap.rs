@@ -7,9 +7,11 @@
 #![allow(unsafe_code)]
 
 use std::io;
+#[cfg(unix)]
 use std::os::fd::AsFd;
 use std::path::Path;
 
+#[cfg(unix)]
 /// A read-only memory-mapped file region.
 /// POSIX guarantees that mmap adds its own reference to the underlying file
 /// object, so the fd can be closed immediately after mapping (IEEE Std 1003.1).
@@ -27,9 +29,12 @@ pub(crate) struct MappedFile {
 //
 // Sync: All access is read-only (&[u8] slices), so concurrent reads from
 // multiple threads are safe without synchronization.
+#[cfg(unix)]
 unsafe impl Send for MappedFile {}
+#[cfg(unix)]
 unsafe impl Sync for MappedFile {}
 
+#[cfg(unix)]
 impl MappedFile {
     /// Memory-map a file for reading. Returns an empty mapping for zero-length files.
     pub fn open(path: &Path, size: u64) -> io::Result<Self> {
@@ -89,6 +94,7 @@ impl AsRef<[u8]> for MappedFile {
     }
 }
 
+#[cfg(unix)]
 impl Drop for MappedFile {
     fn drop(&mut self) {
         if self.len > 0 {
@@ -100,5 +106,27 @@ impl Drop for MappedFile {
                 )
             };
         }
+    }
+}
+
+/// Without mmap (Windows): the file read into memory, behind the same interface.
+#[cfg(not(unix))]
+pub(crate) struct MappedFile {
+    data: Vec<u8>,
+}
+
+#[cfg(not(unix))]
+impl MappedFile {
+    pub fn open(path: &Path, size: u64) -> io::Result<Self> {
+        if size == 0 {
+            return Ok(Self { data: Vec::new() });
+        }
+        Ok(Self {
+            data: std::fs::read(path)?,
+        })
+    }
+
+    pub fn as_slice(&self) -> &[u8] {
+        &self.data
     }
 }

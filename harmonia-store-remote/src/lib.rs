@@ -57,10 +57,13 @@
 
 mod client;
 pub mod metrics;
+// over Unix sockets
+#[cfg(unix)]
 pub mod pool;
 
 pub use client::{DaemonClient, DaemonClientBuilder, DaemonHandshakeClient};
 pub use metrics::PoolMetrics;
+#[cfg(unix)]
 pub use pool::{ConnectionPool, PoolConfig, PooledConnectionGuard};
 
 // Re-export commonly used types from harmonia-protocol

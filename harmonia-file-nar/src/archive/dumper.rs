@@ -2,6 +2,7 @@ use std::cmp::Ordering;
 use std::ffi::OsStr;
 use std::fs::read_link;
 use std::future::Future as _;
+#[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
 #[cfg(unix)]
 use std::os::unix::ffi::OsStringExt;
@@ -89,6 +90,12 @@ fn fast_file_name(p: &Path) -> &[u8] {
     }
 }
 
+/// Elsewhere the file name as its encoded bytes (UTF-8 for valid Unicode on Windows).
+#[cfg(not(unix))]
+fn fast_file_name(p: &Path) -> &[u8] {
+    p.file_name().map(OsStr::as_encoded_bytes).unwrap_or_default()
+}
+
 fn sort_case_hack(left: &DirEntry, right: &DirEntry) -> Ordering {
     let left_file_name = left.file_name();
     let right_file_name = right.file_name();
@@ -101,7 +108,11 @@ fn remove_case_hack_osstr(name: &OsStr) -> Option<&OsStr> {
     if let Some(n) = <[u8]>::from_os_str(name)
         && let Some(pos) = n.rfind(CASE_HACK_SUFFIX)
     {
+        #[cfg(unix)]
         return Some(OsStr::from_bytes(&n[..pos]));
+        // elsewhere bstr gave bytes only for valid UTF-8
+        #[cfg(not(unix))]
+        return std::str::from_utf8(&n[..pos]).ok().map(OsStr::new);
     }
     None
 }
@@ -133,6 +144,18 @@ fn entry_name(entry: DirEntry, use_case_hack: bool) -> Bytes {
 #[cfg(unix)]
 fn os_string_into_bytes(s: std::ffi::OsString) -> Bytes {
     Bytes::from(s.into_vec())
+}
+
+/// Elsewhere its encoded bytes, with `\\` as `/`: NAR symlink targets are POSIX paths.
+#[cfg(not(unix))]
+fn os_string_into_bytes(s: std::ffi::OsString) -> Bytes {
+    let mut b = s.into_encoded_bytes();
+    for c in &mut b {
+        if *c == b'\\' {
+            *c = b'/';
+        }
+    }
+    Bytes::from(b)
 }
 
 use super::mmap::MappedFile;
