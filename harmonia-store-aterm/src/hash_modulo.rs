@@ -227,7 +227,7 @@ pub fn hash_input_modulo<E>(
                 "fixed:out:{}:{:#x}:{}",
                 ca.method_algorithm(),
                 ca.hash().to_owned(),
-                path.to_absolute_path(store_dir).display(),
+                store_dir.display(&path),
             );
             output_hashes.insert(output_name.clone(), Sha256::digest(fingerprint));
         }

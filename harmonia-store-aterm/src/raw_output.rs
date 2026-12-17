@@ -121,10 +121,7 @@ impl AtermOutput for DerivationOutput {
         base: Base,
     ) -> Result<RawOutput, StorePathNameError> {
         let path_bytes = |p: &StorePath| -> Vec<u8> {
-            p.to_absolute_path(store_dir)
-                .to_string_lossy()
-                .into_owned()
-                .into_bytes()
+            store_dir.display(p).to_string().into_bytes()
         };
 
         Ok(match self {

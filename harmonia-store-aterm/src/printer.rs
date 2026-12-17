@@ -22,8 +22,7 @@ pub trait AtermInput {
 
 impl AtermInput for StorePath {
     fn write_key(&self, store_dir: &StoreDir, out: &mut Vec<u8>) {
-        let abs = self.to_absolute_path(store_dir);
-        write_escaped(out, abs.to_string_lossy().as_bytes());
+        write_escaped(out, store_dir.display(self).to_string().as_bytes());
     }
 }
 
@@ -190,8 +189,7 @@ fn write_input_srcs(store_dir: &StoreDir, srcs: &StorePathSet, out: &mut Vec<u8>
         if i > 0 {
             out.push(b',');
         }
-        let abs = path.to_absolute_path(store_dir);
-        write_escaped(out, abs.to_string_lossy().as_bytes());
+        write_escaped(out, store_dir.display(path).to_string().as_bytes());
     }
     out.push(b']');
 }

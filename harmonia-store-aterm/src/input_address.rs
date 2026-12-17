@@ -139,10 +139,7 @@ pub(crate) fn fill_outputs_from_hash<I>(
     for (output_name, UnfilledOutput) in drv.outputs {
         let path = make_output_path(store_dir, &drv.name, drv_hash, &output_name)?;
 
-        let abs_path = path
-            .to_absolute_path(store_dir)
-            .to_string_lossy()
-            .into_owned();
+        let abs_path = store_dir.display(&path).to_string();
         env.insert(
             Bytes::from(output_name.as_ref().to_owned()),
             Bytes::from(abs_path),
